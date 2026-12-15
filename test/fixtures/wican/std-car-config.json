@@ -1,0 +1,38 @@
+{
+  "EngineRPM": {
+    "class": "speed",
+    "unit": "rpm"
+  },
+  "VehicleSpeed": {
+    "class": "speed",
+    "unit": "km/h"
+  },
+  "EngineCoolantTemp": {
+    "class": "temperature",
+    "unit": "degC"
+  },
+  "FuelTankLevel": {
+    "class": "volume_storage",
+    "unit": "%"
+  },
+  "ControlModuleVolt": {
+    "class": "voltage",
+    "unit": "V"
+  },
+  "AmbientAirTemp": {
+    "class": "temperature",
+    "unit": "degC"
+  },
+  "Odometer": {
+    "class": "distance",
+    "unit": "km"
+  },
+  "MAFAirFlowRate": {
+    "class": "none",
+    "unit": "g/s"
+  },
+  "CalcEngineLoad": {
+    "class": "power_factor",
+    "unit": "%"
+  }
+}

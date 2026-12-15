@@ -1,0 +1,11 @@
+{
+  "EngineRPM": 812.25,
+  "VehicleSpeed": 0,
+  "EngineCoolantTemp": 86,
+  "FuelTankLevel": 41.18,
+  "ControlModuleVolt": 14.21,
+  "AmbientAirTemp": 9,
+  "Odometer": 123456.7,
+  "MAFAirFlowRate": 3.27,
+  "CalcEngineLoad": 22.75
+}

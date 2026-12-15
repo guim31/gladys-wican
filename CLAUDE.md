@@ -31,15 +31,22 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only (src/app.js does the rest)
+src/app.js                        registers every SDK handler on the hub (tests drive the same wiring)
+src/hub.js                        polling loop, sleep detection, devices, states, triggers, test action
+src/devices.js                    adapter -> device (3 fixed features + 1 per AutoPID parameter), states
+src/wican/client.js               HTTP client of the adapter (timeouts, size cap, unreachable vs invalid)
+src/wican/parse.js                answers of the firmware -> checked values (never the passwords)
+src/wican/params.js               AutoPID parameter (name, class, unit) -> category/type/unit/min/max
+src/scenes.js                     scene action `get_vehicle`
+src/widgets.js                    dashboard widget `vehicle`
+src/texts.js                      every text in en/fr/de/es (feature names, messages, sentences)
+src/store.js, src/problems.js     /data/wican-adapters.json; one log line per problem, not per attempt
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/helpers/fake-wican.js        fake WiCAN faithful to the firmware (fetch, or `--serve` over HTTP)
+test/fixtures/wican/              status / AutoPID bodies built from the firmware (EV6 profile, std PIDs)
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
@@ -82,6 +89,36 @@ test/                             node --test, against the SDK's fake Gladys (in
   manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
+
+## WiCAN
+
+- Firmware `meatpiHQ/wican-fw` (GPL-3.0: read it, never copy it), web server in
+  `main/config_server.c`, no authentication, plain HTTP on port 80. Read-only
+  routes used: `/check_status` (status JSON, every value a string:
+  `batt_voltage: "12.6V"` or `"N/A"`, `ecu_status: "online"|"offline"`,
+  `protocol: "auto_pid"`, `device_id` = MAC in 12 hex digits),
+  `/autopid_data` (flat object, numbers, `"on"`/`"off"` for binary sensors,
+  `{"error":"No data available"}` without AutoPID; with AutoPID polling
+  disabled the firmware queries the car first and busy-waits: keep a timeout)
+  and `/load_car_config` (`{name: {class, unit}}`, HTTP 500 without AutoPID).
+- **`/check_status` returns the Wi-Fi password, the MQTT and battery-alert
+  passwords in clear**: never log a body, `parse.js` keeps a whitelist, a
+  test checks the logs and `/data`.
+- The adapter sleeps (Wi-Fi off) when the voltage stays under `sleep_volt`:
+  a timeout or a refused connection is the normal state of a parked car. Two
+  failed cycles before "asleep" (one lost answer is not a sleep), one info
+  line per transition, never per attempt.
+- Units are free text in the vehicle profiles (`V`, `°C`, `degC`, `psi`, `mi`,
+  `Ah`, `kOhm`, `none`, ``...), classes are the Home Assistant ones
+  (`battery`, `plug`, `battery_charging`...); binary parameters are only
+  recognizable by their `"on"`/`"off"` values. The kind of a parameter is
+  completed while the vehicle is not added, then frozen (category of a feature
+  Gladys keeps).
+- The Kia EV6 profile alone has 66 parameters: the cap is 80 per adapter,
+  per-cell voltages (`HV_C_V_001`...) skipped, poll interval 20 s minimum
+  (300 states/min of the core).
+- The `.local` mDNS name does not resolve in the bridge network of the
+  sandbox: the documentation asks for a fixed IP address.
 
 ---
 

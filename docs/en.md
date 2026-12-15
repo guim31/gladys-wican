@@ -1,61 +1,159 @@
-# Demo Devices Template
+# WiCAN
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+[WiCAN](https://www.meatpi.com/) is an open-source OBD-II adapter from MeatPi
+that you leave plugged into your car. Its **AutoPID** mode reads the values of
+the car (state of charge, speed, temperatures, tyre pressures, odometer...)
+from a vehicle profile, and the adapter shares them on your Wi-Fi. This
+integration reads them in Gladys, locally, over the HTTP API of the adapter:
+each adapter becomes a vehicle in Gladys with its 12 V battery voltage, whether
+it is awake, and one feature per AutoPID parameter. Scenes can start when the
+car wakes up, falls asleep, or when its 12 V battery is low.
 
-## What you get
+**Developed without the hardware: feedback welcome.** No adapter was used: the
+tests replay the answers of the firmware (built from its source code and its
+vehicle profiles) against the Docker image of the integration, not yet on a
+real Gladys instance. Tell us how it works with your car on
+[the issues](https://github.com/guim31/gladys-wican/issues).
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## What you need
+
+- Gladys Assistant 5.2.0 or later.
+- A WiCAN adapter (WiCAN OBD, WiCAN Pro or WiCAN USB) with a recent firmware,
+  connected to the Wi-Fi of your home, in the **AutoPID** protocol.
+- The car parked within reach of that Wi-Fi (garage, driveway): the integration
+  reads the adapter on your local network only, no cloud.
+
+## Getting started
+
+### 1. Set up the WiCAN
+
+Open the web page of the adapter (see the
+[WiCAN documentation](https://meatpihq.github.io/wican-fw/)):
+
+1. **Settings**: Wi-Fi mode **Station** (or AP + Station), with your home
+   network. Give the adapter a **fixed IP address** in your router (DHCP
+   reservation): the `.local` name does not work from the integration.
+2. **Protocol**: **AutoPID**. In the **Automate** page, choose your vehicle
+   profile (or the standard PIDs you want) and save.
+3. **Sleep**: keep the sleep mode on, so the adapter does not drain the battery
+   when the car is off.
+
+The MQTT and webhook settings of the WiCAN are not needed: they can stay as
+they are, the integration reads the HTTP API in parallel.
+
+### 2. Install the integration
+
+In Gladys, **Integrations → Install from GitHub**, address
+`https://github.com/guim31/gladys-wican`. Enter the IP address of the adapter
+in the configuration, then use **Test the adapters**.
+
+### 3. Add the vehicle
+
+With the car on (or charging), the adapter appears in the **Discovery** tab of
+the integration after its first answer. Add it to Gladys. If you later add
+parameters to the AutoPID of the adapter, the Discovery tab offers to update
+the vehicle.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+- **WiCAN IP address**: the address of the adapter, for example
+  `192.168.1.50`. Several adapters (several cars): separate them with commas.
+- **Polling interval**: how often the adapter is read, 30 seconds by default
+  (20 seconds minimum). Only the values that changed are sent to Gladys.
+- **12 V battery low below**: the threshold of the "12 V battery low" trigger.
+- **Language of the names and texts**: the language of the feature names (fixed
+  when the vehicle is added) and of the texts the integration writes.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## The devices
+
+Every adapter has these features:
+
+| Feature              | Value                                                 |
+| -------------------- | ----------------------------------------------------- |
+| 12 V battery voltage | The voltage the adapter measures on the OBD-II socket |
+| Adapter awake        | Yes while the adapter answers, no when it sleeps      |
+| ECU responding       | Yes when the car answers the adapter                  |
+
+### Sleep
+
+When the car is off, the WiCAN goes to sleep after a few minutes (its own
+"sleep voltage" and "sleep time" settings) and its Wi-Fi goes down: it no longer
+answers. After two readings without an answer, the vehicle is **asleep or
+away** (the integration cannot tell a sleeping adapter from a car that left);
+the other values keep the last ones read. It is the normal state of a parked
+car, not an error. The adapter wakes up when the car is started or charges.
+
+### AutoPID parameters
+
+Then one feature per parameter of the AutoPID of the adapter, named as in the
+adapter, or translated for the most common ones (state of charge, speed, engine
+speed, coolant temperature, fuel level, odometer, range...). The unit of the
+parameter gives its kind in Gladys: percent, volts, amperes, kW, kWh, °C, km/h,
+km, psi, kPa, bar, hours, degrees; a state of charge, an odometer, a range and
+tyre pressures get the matching vehicle features of Gladys; "on/off" parameters
+become yes/no features. Miles per hour are converted to km/h. A unit Gladys has
+no feature for (Ah, kOhm, g/s...) is written in the name.
+
+Per-cell voltages (`HV_C_V_001`...) are left out: their minimum, maximum and
+spread are kept. 80 parameters at most per adapter.
 
 ## Actions
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
-
-## Scenes
-
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
-
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+**Test the adapters** (configuration screen) reads every address now and says,
+for each one, whether a WiCAN answered, its model, firmware, battery voltage and
+number of AutoPID values. It shows in red when none answered.
 
 ## Dashboard
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+The **WiCAN vehicle** widget shows one vehicle (the first one when none is
+chosen): its 12 V battery and up to five AutoPID parameters as live tiles (type
+their names in the widget settings, for example `SOC, SPEED`; by default state
+of charge, fuel level, range, speed, coolant temperature or odometer when the
+adapter has them), and the state of the adapter (awake or asleep since when,
+ECU, firmware), which can be hidden.
+
+## Scenes
+
+### Triggers
+
+- **Vehicle wakes up**: the adapter answers again after sleeping. Variables:
+  vehicle name, 12 V battery voltage.
+- **Vehicle falls asleep**: the adapter stopped answering (two readings in a
+  row). Variables: vehicle name, minutes awake.
+- **12 V battery low**: the voltage stays below the threshold of the
+  configuration on two readings in a row, while the adapter is awake. Once per
+  drop: it fires again only after the voltage went 0.3 V above the threshold.
+
+Each trigger can be limited to one vehicle. The features (state of charge,
+temperatures...) can also start scenes with the usual "device value" trigger of
+Gladys.
+
+### Action
+
+**Get the state of a vehicle** returns, without waking the car, a sentence such
+as "Zoe is awake, 12 V battery at 12.6 V, State of charge: 80 %." for a message
+or a voice answer, and the values: awake, 12 V battery, ECU responding, the last
+value of the AutoPID parameter you name (for example `SOC`), last answer.
+
+## Limits
+
+- Local only: the car must be within reach of your Wi-Fi. On the road, the
+  adapter is "asleep or away".
+- The 12 V battery is measured while the adapter is awake only: a battery that
+  drains while the car sleeps is seen at its next wake-up.
+- The integration only reads: it sends nothing to the car and changes no setting
+  of the adapter.
+- Developed without the hardware, from the firmware source (version 4.x, AutoPID
+  API `/check_status`, `/autopid_data`, `/load_car_config`).
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **Nothing in Discovery**: the adapter only answers while awake. Start the
+  car, then use **Test the adapters**. Check the address from a computer:
+  `http://<address>/check_status` must show a JSON text.
+- **"Not a WiCAN"**: another device answers at this address; check the DHCP
+  reservation.
+- **Only three features**: the protocol of the adapter is not AutoPID, or no
+  vehicle profile is chosen.
+- **Logs**: the integration writes one line when an adapter falls asleep or
+  wakes up; set `LOG_LEVEL=debug` for every reading.
