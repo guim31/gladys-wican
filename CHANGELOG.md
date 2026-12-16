@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
 ### Added
 
 - Your WiCAN OBD-II adapter (MeatPi) in Gladys, read locally over its HTTP API
@@ -28,4 +30,5 @@ the notes of the version's GitHub Release.
 - "Test the adapters" action in the configuration screen.
 - Documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-wican/commits/main
+[Unreleased]: https://github.com/guim31/gladys-wican/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-wican/releases/tag/v1.0.0
