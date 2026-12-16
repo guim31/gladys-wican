@@ -30,6 +30,16 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration reads WiCAN adapters on the local network, over plain HTTP
+(the only protocol of their web server), with three read-only GET requests; it
+never writes to the adapter. The status page of the adapter
+(`/check_status`) contains its Wi-Fi and MQTT passwords in clear: the
+integration never reads, logs nor stores them. Under `/data` it keeps
+`wican-adapters.json`: the id (MAC address), model, firmware, address, AutoPID
+parameters and last values of each adapter seen. No secret is stored, no port
+is opened, no cloud service is contacted.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+the WiCAN firmware (see
+[meatpiHQ/wican-fw](https://github.com/meatpiHQ/wican-fw)), and the vehicles.

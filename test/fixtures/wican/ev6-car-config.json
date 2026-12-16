@@ -1,0 +1,278 @@
+{
+  "SPEED": {
+    "class": "speed",
+    "unit": "km/h"
+  },
+  "TMP_A": {
+    "class": "none",
+    "unit": "°C"
+  },
+  "T_CAB": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "AIRBAG": {
+    "class": "none",
+    "unit": ""
+  },
+  "REGEN_MAX": {
+    "class": "power",
+    "unit": "kW"
+  },
+  "POWER_MAX": {
+    "class": "power",
+    "unit": "kW"
+  },
+  "HV_C_DIFF": {
+    "class": "battery",
+    "unit": "V"
+  },
+  "HV_H_1": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_6": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_7": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_8": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_9": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_10": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_11": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_12": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_13": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_14": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_15": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_16": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_KWH_R": {
+    "class": "energy",
+    "unit": "Wh"
+  },
+  "SOH": {
+    "class": "none",
+    "unit": "%"
+  },
+  "SOC_D": {
+    "class": "battery",
+    "unit": "%"
+  },
+  "HV_C_D_MIN_NO": {
+    "class": "none",
+    "unit": "none"
+  },
+  "HV_C_D_MAX_NO": {
+    "class": "none",
+    "unit": "none"
+  },
+  "LV_V": {
+    "class": "battery",
+    "unit": "V"
+  },
+  "HV_T_MAX": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_MIN": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_1": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_2": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_3": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_4": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "HV_T_5": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "IGNITION": {
+    "class": "none",
+    "unit": ""
+  },
+  "HV_RELAY": {
+    "class": "none",
+    "unit": ""
+  },
+  "HV_AH_CHARGED": {
+    "class": "none",
+    "unit": "Ah"
+  },
+  "HV_AH_DISCHARGED": {
+    "class": "none",
+    "unit": "Ah"
+  },
+  "KWH_CHARGED": {
+    "class": "energy",
+    "unit": "kWh"
+  },
+  "KWH_DISCHARGED": {
+    "class": "energy",
+    "unit": "kWh"
+  },
+  "DM_R_RPM": {
+    "class": "none",
+    "unit": "rpm"
+  },
+  "CHARGING": {
+    "class": "battery_charging",
+    "unit": ""
+  },
+  "CAPACITOR": {
+    "class": "battery",
+    "unit": "V"
+  },
+  "RESISTANCE": {
+    "class": "none",
+    "unit": "kOhm"
+  },
+  "HV_C_V_MAX": {
+    "class": "voltage",
+    "unit": "V"
+  },
+  "HV_C_V_MAX_NO": {
+    "class": "none",
+    "unit": "none"
+  },
+  "HV_C_V_MIN": {
+    "class": "voltage",
+    "unit": "V"
+  },
+  "HV_C_V_MIN_NO": {
+    "class": "none",
+    "unit": "none"
+  },
+  "AC_PLUG": {
+    "class": "none",
+    "unit": ""
+  },
+  "OP_TIME": {
+    "class": "none",
+    "unit": "hours"
+  },
+  "CHARGING_DC": {
+    "class": "plug",
+    "unit": ""
+  },
+  "SOC": {
+    "class": "battery",
+    "unit": "%"
+  },
+  "CHARGING_R_A": {
+    "class": "current",
+    "unit": "A"
+  },
+  "HV_A": {
+    "class": "current",
+    "unit": "A"
+  },
+  "HV_V": {
+    "class": "voltage",
+    "unit": "V"
+  },
+  "HV_W": {
+    "class": "power",
+    "unit": "W"
+  },
+  "LV_SOC": {
+    "class": "battery",
+    "unit": "%"
+  },
+  "TYRE_P_FL": {
+    "class": "pressure",
+    "unit": "psi"
+  },
+  "TYRE_P_FR": {
+    "class": "pressure",
+    "unit": "psi"
+  },
+  "TYRE_P_RL": {
+    "class": "pressure",
+    "unit": "psi"
+  },
+  "TYRE_P_RR": {
+    "class": "pressure",
+    "unit": "psi"
+  },
+  "TYRE_T_FL": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "TYRE_T_FR": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "TYRE_T_RL": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "TYRE_T_RR": {
+    "class": "temperature",
+    "unit": "°C"
+  },
+  "ODOMETER_MI": {
+    "class": "distance",
+    "unit": "mi"
+  },
+  "ODOMETER": {
+    "class": "distance",
+    "unit": "km"
+  },
+  "STEER_ANGLE": {
+    "class": "none",
+    "unit": "deg"
+  },
+  "HV_C_V_001": {
+    "class": "battery",
+    "unit": "V"
+  },
+  "HV_C_V_002": {
+    "class": "battery",
+    "unit": "V"
+  },
+  "HV_C_V_003": {
+    "class": "battery",
+    "unit": "V"
+  }
+}

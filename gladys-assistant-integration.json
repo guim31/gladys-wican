@@ -1,177 +1,570 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "WiCAN",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Your car's OBD-II data from a WiCAN adapter on your Wi-Fi: 12 V battery, AutoPID values, sleep.",
+    "fr": "Les données OBD-II de la voiture via un adaptateur WiCAN en Wi-Fi : batterie 12 V, AutoPID, veille.",
+    "de": "Die OBD-II-Daten deines Autos über einen WiCAN-Adapter im WLAN: 12-V-Batterie, AutoPID, Schlaf.",
+    "es": "Los datos OBD-II de su coche con un adaptador WiCAN por Wi-Fi: batería 12 V, AutoPID, reposo."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-wican:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-wican/main/cover.png",
+  "categories": ["vehicles"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect your WiCAN",
+        "fr": "Connecter votre WiCAN",
+        "de": "Deinen WiCAN verbinden",
+        "es": "Conectar su WiCAN"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "On the WiCAN web page: join your home Wi-Fi (Station mode), give the adapter a fixed IP address in your router, choose the AutoPID protocol and your vehicle profile. Then enter its IP address below. The adapter sleeps when the car is off: it then shows as asleep, which is normal.",
+        "fr": "Dans la page web du WiCAN : rejoignez le Wi-Fi de la maison (mode Station), donnez à l'adaptateur une adresse IP fixe dans votre box, choisissez le protocole AutoPID et le profil de votre véhicule. Saisissez ensuite son adresse IP ci-dessous. L'adaptateur se met en veille quand la voiture est coupée : il apparaît alors en veille, c'est normal.",
+        "de": "Auf der Webseite des WiCAN: Verbinde ihn mit deinem WLAN (Station-Modus), gib dem Adapter in deinem Router eine feste IP-Adresse, wähle das Protokoll AutoPID und dein Fahrzeugprofil. Trage dann seine IP-Adresse unten ein. Der Adapter schläft, wenn das Auto aus ist: Er erscheint dann als schlafend, das ist normal.",
+        "es": "En la página web del WiCAN: conéctelo al Wi-Fi de casa (modo Station), asigne al adaptador una dirección IP fija en su router, elija el protocolo AutoPID y el perfil de su vehículo. Después introduzca su dirección IP a continuación. El adaptador entra en reposo cuando el coche está apagado: aparece entonces en reposo, es normal."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://meatpihq.github.io/wican-fw/",
+          "label": {
+            "en": "WiCAN documentation",
+            "fr": "Documentation WiCAN",
+            "de": "WiCAN-Dokumentation",
+            "es": "Documentación de WiCAN"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "address",
+      "type": "string",
+      "label": {
+        "en": "WiCAN IP address",
+        "fr": "Adresse IP du WiCAN",
+        "de": "IP-Adresse des WiCAN",
+        "es": "Dirección IP del WiCAN"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Several adapters (several cars): separate the addresses with commas.",
+        "fr": "Plusieurs adaptateurs (plusieurs voitures) : séparez les adresses par des virgules.",
+        "de": "Mehrere Adapter (mehrere Autos): Trenne die Adressen durch Kommas.",
+        "es": "Varios adaptadores (varios coches): separe las direcciones con comas."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
+      "key": "poll_interval",
       "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "Polling interval (seconds)",
+        "fr": "Intervalle d'interrogation (secondes)",
+        "de": "Abfrageintervall (Sekunden)",
+        "es": "Intervalo de consulta (segundos)"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "description": {
+        "en": "How often the adapter is read while the car is awake (20 seconds minimum).",
+        "fr": "Fréquence de lecture de l'adaptateur quand la voiture est éveillée (20 secondes minimum).",
+        "de": "Wie oft der Adapter gelesen wird, solange das Auto wach ist (mindestens 20 Sekunden).",
+        "es": "Frecuencia de lectura del adaptador con el coche activo (20 segundos como mínimo)."
+      },
       "required": false,
-      "default": "celsius",
+      "default": 30,
+      "min": 20,
+      "max": 3600
+    },
+    {
+      "key": "low_voltage",
+      "type": "select",
+      "label": {
+        "en": "12 V battery low below",
+        "fr": "Batterie 12 V faible sous",
+        "de": "12-V-Batterie schwach unter",
+        "es": "Batería de 12 V baja por debajo de"
+      },
+      "required": false,
+      "default": "12.0",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "11.5",
+          "label": {
+            "en": "11.5 V",
+            "fr": "11,5 V",
+            "de": "11,5 V",
+            "es": "11,5 V"
+          }
+        },
+        {
+          "value": "11.8",
+          "label": {
+            "en": "11.8 V",
+            "fr": "11,8 V",
+            "de": "11,8 V",
+            "es": "11,8 V"
+          }
+        },
+        {
+          "value": "12.0",
+          "label": {
+            "en": "12.0 V",
+            "fr": "12,0 V",
+            "de": "12,0 V",
+            "es": "12,0 V"
+          }
+        },
+        {
+          "value": "12.2",
+          "label": {
+            "en": "12.2 V",
+            "fr": "12,2 V",
+            "de": "12,2 V",
+            "es": "12,2 V"
+          }
+        },
+        {
+          "value": "12.4",
+          "label": {
+            "en": "12.4 V",
+            "fr": "12,4 V",
+            "de": "12,4 V",
+            "es": "12,4 V"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names and texts",
+        "fr": "Langue des noms et des textes",
+        "de": "Sprache der Namen und Texte",
+        "es": "Idioma de los nombres y textos"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_adapters",
+      "label": {
+        "en": "Test the adapters",
+        "fr": "Tester les adaptateurs",
+        "de": "Adapter testen",
+        "es": "Probar los adaptadores"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "vehicle_awake",
+      "label": {
+        "en": "Vehicle wakes up",
+        "fr": "Le véhicule se réveille",
+        "de": "Fahrzeug wacht auf",
+        "es": "El vehículo se activa"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The WiCAN answers again after sleeping: the car was started or is charging.",
+        "fr": "Le WiCAN répond de nouveau après sa veille : la voiture a démarré ou charge.",
+        "de": "Der WiCAN antwortet nach dem Schlafen wieder: Das Auto wurde gestartet oder lädt.",
+        "es": "El WiCAN vuelve a responder tras el reposo: el coche ha arrancado o está cargando."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Vehicle",
+            "fr": "Véhicule",
+            "de": "Fahrzeug",
+            "es": "Vehículo"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "vehicle",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Vehicle name",
+            "fr": "Nom du véhicule",
+            "de": "Name des Fahrzeugs",
+            "es": "Nombre del vehículo"
+          }
+        },
+        {
+          "key": "battery_voltage",
+          "type": "number",
+          "label": {
+            "en": "12 V battery (V, -1 unknown)",
+            "fr": "Batterie 12 V (V, -1 inconnue)",
+            "de": "12-V-Batterie (V, -1 unbekannt)",
+            "es": "Batería de 12 V (V, -1 desconocida)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "vehicle_asleep",
+      "label": {
+        "en": "Vehicle falls asleep",
+        "fr": "Le véhicule s'endort",
+        "de": "Fahrzeug schläft ein",
+        "es": "El vehículo entra en reposo"
+      },
+      "description": {
+        "en": "The WiCAN stops answering: the car is off (adapter asleep) or out of Wi-Fi range.",
+        "fr": "Le WiCAN ne répond plus : voiture coupée (adaptateur en veille) ou hors de portée du Wi-Fi.",
+        "de": "Der WiCAN antwortet nicht mehr: Auto aus (Adapter schläft) oder außer WLAN-Reichweite.",
+        "es": "El WiCAN deja de responder: coche apagado (adaptador en reposo) o fuera del alcance del Wi-Fi."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Vehicle",
+            "fr": "Véhicule",
+            "de": "Fahrzeug",
+            "es": "Vehículo"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "vehicle",
+          "type": "string",
+          "label": {
+            "en": "Vehicle name",
+            "fr": "Nom du véhicule",
+            "de": "Name des Fahrzeugs",
+            "es": "Nombre del vehículo"
+          }
+        },
+        {
+          "key": "awake_minutes",
+          "type": "number",
+          "label": {
+            "en": "Minutes awake (-1 unknown)",
+            "fr": "Minutes d'éveil (-1 inconnu)",
+            "de": "Minuten wach (-1 unbekannt)",
+            "es": "Minutos activo (-1 desconocido)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "battery_low",
+      "label": {
+        "en": "12 V battery low",
+        "fr": "Batterie 12 V faible",
+        "de": "12-V-Batterie schwach",
+        "es": "Batería de 12 V baja"
+      },
+      "description": {
+        "en": "The voltage read by the WiCAN stays under the threshold of the configuration. Once per drop.",
+        "fr": "La tension lue par le WiCAN reste sous le seuil de la configuration. Une fois par baisse.",
+        "de": "Die vom WiCAN gemessene Spannung bleibt unter der Schwelle der Konfiguration. Einmal pro Abfall.",
+        "es": "La tensión leída por el WiCAN sigue por debajo del umbral de la configuración. Una vez por bajada."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Vehicle",
+            "fr": "Véhicule",
+            "de": "Fahrzeug",
+            "es": "Vehículo"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "vehicle",
+          "type": "string",
+          "label": {
+            "en": "Vehicle name",
+            "fr": "Nom du véhicule",
+            "de": "Name des Fahrzeugs",
+            "es": "Nombre del vehículo"
+          }
+        },
+        {
+          "key": "battery_voltage",
+          "type": "number",
+          "label": {
+            "en": "12 V battery (V)",
+            "fr": "Batterie 12 V (V)",
+            "de": "12-V-Batterie (V)",
+            "es": "Batería de 12 V (V)"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Threshold (V)",
+            "fr": "Seuil (V)",
+            "de": "Schwelle (V)",
+            "es": "Umbral (V)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "get_vehicle",
+      "label": {
+        "en": "Get the state of a vehicle",
+        "fr": "Lire l'état d'un véhicule",
+        "de": "Zustand eines Fahrzeugs lesen",
+        "es": "Leer el estado de un vehículo"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Awake or asleep, 12 V battery and the last value of an AutoPID parameter, without waking the car.",
+        "fr": "Éveillé ou en veille, batterie 12 V et dernière valeur d'un paramètre AutoPID, sans réveiller la voiture.",
+        "de": "Wach oder schlafend, 12-V-Batterie und letzter Wert eines AutoPID-Parameters, ohne das Auto zu wecken.",
+        "es": "Activo o en reposo, batería de 12 V y último valor de un parámetro AutoPID, sin despertar el coche."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Vehicle",
+            "fr": "Véhicule",
+            "de": "Fahrzeug",
+            "es": "Vehículo"
+          },
           "required": true
+        },
+        {
+          "key": "parameter",
+          "type": "string",
+          "label": {
+            "en": "AutoPID parameter (optional)",
+            "fr": "Paramètre AutoPID (facultatif)",
+            "de": "AutoPID-Parameter (optional)",
+            "es": "Parámetro AutoPID (opcional)"
+          },
+          "placeholder": {
+            "en": "e.g. SOC",
+            "fr": "ex. SOC",
+            "de": "z. B. SOC",
+            "es": "p. ej. SOC"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "sentence",
+          "type": "string",
+          "label": {
+            "en": "Sentence",
+            "fr": "Phrase",
+            "de": "Satz",
+            "es": "Frase"
+          }
+        },
+        {
+          "key": "vehicle",
+          "type": "string",
+          "label": {
+            "en": "Vehicle name",
+            "fr": "Nom du véhicule",
+            "de": "Name des Fahrzeugs",
+            "es": "Nombre del vehículo"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "awake",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Awake",
+            "fr": "Éveillé",
+            "de": "Wach",
+            "es": "Activo"
+          }
+        },
+        {
+          "key": "battery_voltage",
+          "type": "number",
+          "label": {
+            "en": "12 V battery (V, -1 unknown)",
+            "fr": "Batterie 12 V (V, -1 inconnue)",
+            "de": "12-V-Batterie (V, -1 unbekannt)",
+            "es": "Batería de 12 V (V, -1 desconocida)"
+          }
+        },
+        {
+          "key": "ecu_online",
+          "type": "boolean",
+          "label": {
+            "en": "ECU responding",
+            "fr": "Calculateur joignable",
+            "de": "Steuergerät antwortet",
+            "es": "Centralita responde"
+          }
+        },
+        {
+          "key": "value",
+          "type": "number",
+          "label": {
+            "en": "Parameter value",
+            "fr": "Valeur du paramètre",
+            "de": "Wert des Parameters",
+            "es": "Valor del parámetro"
+          }
+        },
+        {
+          "key": "value_known",
+          "type": "boolean",
+          "label": {
+            "en": "Parameter value known",
+            "fr": "Valeur du paramètre connue",
+            "de": "Wert des Parameters bekannt",
+            "es": "Valor del parámetro conocido"
+          }
+        },
+        {
+          "key": "last_seen",
+          "type": "string",
+          "label": {
+            "en": "Last answer",
+            "fr": "Dernière réponse",
+            "de": "Letzte Antwort",
+            "es": "Última respuesta"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "vehicle",
+      "label": {
+        "en": "WiCAN vehicle",
+        "fr": "Véhicule WiCAN",
+        "de": "WiCAN-Fahrzeug",
+        "es": "Vehículo WiCAN"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "12 V battery, chosen AutoPID values, awake or asleep.",
+        "fr": "Batterie 12 V, valeurs AutoPID choisies, éveillé ou en veille.",
+        "de": "12-V-Batterie, gewählte AutoPID-Werte, wach oder schlafend.",
+        "es": "Batería de 12 V, valores AutoPID elegidos, activo o en reposo."
+      },
+      "icon": "truck",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Vehicle (empty: the first one)",
+            "fr": "Véhicule (vide : le premier)",
+            "de": "Fahrzeug (leer: das erste)",
+            "es": "Vehículo (vacío: el primero)"
+          }
+        },
+        {
+          "key": "parameters",
+          "type": "string",
+          "label": {
+            "en": "AutoPID parameters shown (5 at most)",
+            "fr": "Paramètres AutoPID affichés (5 au plus)",
+            "de": "Angezeigte AutoPID-Parameter (höchstens 5)",
+            "es": "Parámetros AutoPID mostrados (5 como máximo)"
+          },
+          "placeholder": {
+            "en": "e.g. SOC, SPEED",
+            "fr": "ex. SOC, SPEED",
+            "de": "z. B. SOC, SPEED",
+            "es": "p. ej. SOC, SPEED"
+          }
+        },
+        {
+          "key": "show_status",
+          "type": "boolean",
+          "label": {
+            "en": "Show the adapter status",
+            "fr": "Afficher l'état de l'adaptateur",
+            "de": "Adapterstatus anzeigen",
+            "es": "Mostrar el estado del adaptador"
+          },
+          "default": true
+        }
+      ]
     }
   ]
 }

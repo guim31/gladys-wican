@@ -1,41 +1,84 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`, Gladys 5.1+).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// `get_vehicle`: is the car awake, what is its 12 V battery at, and the last
+// value of one AutoPID parameter (state of charge, fuel level...). Read from
+// what the adapter said at its last answer: no request, instant. A ready-made
+// sentence for a message or a voice answer, and the raw values for the
+// conditions of the scene.
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { ActionFailure } from './hub.js';
+import { defaultName, parameterFeatures } from './devices.js';
+import { stateOf } from './wican/params.js';
+import {
+  ACTION_ERRORS,
+  formatNumber,
+  formatTime,
+  pick,
+  STATUS_LABELS,
+  vehicleSentence,
+} from './texts.js';
 
-const logger = createLogger({ name: 'scenes' });
+export const statusOf = (adapter) =>
+  adapter.awake === true ? 'awake' : adapter.awake === false ? 'asleep' : 'unknown';
+
+/**
+ * The parameter of an adapter matching what the user typed: its name in the
+ * adapter (any case) or its display name in any language.
+ */
+export function findParameter(adapter, wanted) {
+  const target = String(wanted ?? '')
+    .trim()
+    .toLowerCase();
+  if (!target) return null;
+  for (const language of ['en', 'fr', 'de', 'es']) {
+    const found = parameterFeatures(adapter, language).find(
+      (p) => p.name.toLowerCase() === target || p.label.toLowerCase() === target,
+    );
+    if (found) return found;
+  }
+  return null;
+}
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  async get_vehicle(hub, { fields = {} }) {
+    const language = hub.config?.language ?? 'fr';
+    const adapter = hub.adapterOf(fields.device);
+    if (!adapter) {
+      throw new ActionFailure(ACTION_ERRORS.unknown_adapter);
+    }
+    const device = hub.deviceOf(adapter);
+    const name = device?.name ?? defaultName(adapter);
+    const status = statusOf(adapter);
+    const parameter = findParameter(adapter, fields.parameter);
+    const raw = parameter ? adapter.values?.[parameter.name] : undefined;
+    const value = parameter && raw !== undefined ? stateOf(parameter.spec, raw) : null;
+    const localized = parameter
+      ? parameterFeatures(adapter, language).find((p) => p.name === parameter.name)
+      : null;
+    const now = hub.now();
+    return {
+      sentence: vehicleSentence(
+        { name, status, batteryVoltage: adapter.batteryVoltage, since: adapter.since },
+        localized && value !== null
+          ? {
+              label: localized.label,
+              text: `${formatNumber(value, language)}${localized.spec.unit === 'percent' ? ' %' : ''}`,
+            }
+          : null,
+        language,
+        now,
+      ),
+      vehicle: name,
+      status: pick(STATUS_LABELS, language)[status],
+      awake: adapter.awake === true,
+      battery_voltage:
+        adapter.batteryVoltage === null ? -1 : Math.round(adapter.batteryVoltage * 100) / 100,
+      ecu_online: adapter.awake === true && adapter.ecuOnline === true,
+      value: value ?? -1,
+      value_known: value !== null,
+      last_seen: adapter.lastSeen ? formatTime(adapter.lastSeen, language, now) : '',
+    };
   },
 };
