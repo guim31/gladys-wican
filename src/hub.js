@@ -79,6 +79,7 @@ export class WicanHub {
   // --- lifecycle -------------------------------------------------------------------
 
   async start(config) {
+    this.stopped = false;
     const saved = await this.store.load();
     for (const adapter of Object.values(saved.adapters ?? {})) {
       if (adapter && typeof adapter.id === 'string') {
