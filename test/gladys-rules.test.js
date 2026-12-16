@@ -1,8 +1,9 @@
 // -----------------------------------------------------------------------------
 // Conformity with the Gladys core, on every device discovered from the fake
 // WiCANs (test/fixtures/wican: a Kia EV6 profile with 66 parameters, binary
-// ones and per-cell voltages, and the standard PIDs of a combustion car), in
-// every feature-name language.
+// ones and per-cell voltages, as a firmware that fills every parameter would
+// give them, and the standard PIDs of a combustion car), in every
+// feature-name language.
 //
 // The table (test/fixtures/gladys-feature-table.json) is extracted from the
 // core code: a category/type couple missing there shows as "undefined" or
@@ -24,7 +25,7 @@ const table = JSON.parse(
 async function discover(language) {
   const world = await createWorld({
     config: { language, address: '192.0.2.21, 192.0.2.22' },
-    fakes: { [EV6]: new FakeWican('ev6'), [STD]: new FakeWican('std') },
+    fakes: { [EV6]: new FakeWican('ev6', { allValues: true }), [STD]: new FakeWican('std') },
   });
   await world.cycle();
   await world.app.stop();

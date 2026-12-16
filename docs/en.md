@@ -95,7 +95,16 @@ become yes/no features. Miles per hour are converted to km/h. A unit Gladys has
 no feature for (Ah, kOhm, g/s...) is written in the name.
 
 Per-cell voltages (`HV_C_V_001`...) are left out: their minimum, maximum and
-spread are kept. 80 parameters at most per adapter.
+spread are kept. 80 parameters at most per adapter, 5 adapters at most.
+
+A parameter becomes a feature once the adapter has given a value for it: leave
+the car on for a few minutes before adding the vehicle, so that every
+parameter is there. **Firmware limit**: the HTTP API of the WiCAN firmware 4.x
+only fills the first parameter of each PID of a vehicle profile (in the Kia
+EV6 profile, 7 PIDs and 66 parameters, only the speed comes out). Standard PIDs
+and custom PIDs with one parameter each come out in full; the missing
+parameters appear by themselves (Discovery tab, "Update") once the firmware
+gives them.
 
 ## Actions
 
@@ -137,6 +146,10 @@ value of the AutoPID parameter you name (for example `SOC`), last answer.
 
 ## Limits
 
+- The firmware limit above: with a vehicle profile, often a few parameters
+  only. Prefer standard or custom PIDs of one parameter each.
+- While the adapter sleeps, only "Adapter awake" and "ECU responding" are
+  updated: after two days, Gladys shows the other values as not recent.
 - Local only: the car must be within reach of your Wi-Fi. On the road, the
   adapter is "asleep or away".
 - The 12 V battery is measured while the adapter is awake only: a battery that

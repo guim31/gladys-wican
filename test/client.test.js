@@ -29,7 +29,7 @@ async function rejects(promise, kind, code) {
 }
 
 test('reads the status, the AutoPID values and the parameter list over HTTP', async (t) => {
-  const fake = new FakeWican('ev6');
+  const fake = new FakeWican('ev6', { allValues: true });
   const client = new WicanClient(await serve(t, fake));
   const status = parseStatus(await client.status());
   assert.deepEqual(status, {
@@ -50,6 +50,13 @@ test('reads the status, the AutoPID values and the parameter list over HTTP', as
   const config = parseCarConfig(await client.carConfig());
   assert.deepEqual(config.get('TYRE_P_FL'), { cls: 'pressure', unit: 'psi' });
   assert.deepEqual(fake.requests, ['/check_status', '/autopid_data', '/load_car_config']);
+});
+
+test('firmware 4.x: /autopid_data fills only the first parameter of each PID', async (t) => {
+  const fake = new FakeWican('ev6');
+  const client = new WicanClient(await serve(t, fake));
+  assert.deepEqual([...parseValues(await client.autopidData())], [['SPEED', 0]]);
+  assert.equal(parseCarConfig(await client.carConfig()).size, 69, 'the list has them all');
 });
 
 test('an adapter going to sleep (connection dropped) is unreachable', async (t) => {

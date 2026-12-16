@@ -102,7 +102,17 @@ convierten a km/h. Una unidad sin equivalente en Gladys (Ah, kOhm, g/s...) se
 escribe en el nombre.
 
 Las tensiones de cada celda (`HV_C_V_001`...) se omiten: se conservan su
-mínimo, su máximo y su diferencia. 80 parámetros como máximo por adaptador.
+mínimo, su máximo y su diferencia. 80 parámetros como máximo por adaptador, 5 adaptadores como
+máximo.
+
+Un parámetro se convierte en función en cuanto el adaptador ha dado un valor:
+deje el coche encendido unos minutos antes de añadir el vehículo, para que
+estén todos los parámetros. **Límite del firmware**: la API HTTP del firmware
+WiCAN 4.x solo rellena el primer parámetro de cada PID de un perfil de
+vehículo (en el perfil Kia EV6, 7 PID y 66 parámetros, solo sale la
+velocidad). Los PID estándar y los PID personalizados de un solo parámetro
+salen completos; los parámetros que faltan aparecen solos (pestaña
+Descubrimiento, «Actualizar») cuando el firmware los da.
 
 ## Acciones
 
@@ -148,6 +158,12 @@ centralita responde, último valor del parámetro AutoPID indicado (por ejemplo
 
 ## Límites
 
+- El límite del firmware indicado arriba: con un perfil de vehículo, a menudo
+  solo unos pocos parámetros. Prefiera PID estándar o personalizados de un
+  parámetro cada uno.
+- Mientras el adaptador está en reposo, solo se actualizan «Adaptador activo»
+  y «Centralita responde»: al cabo de dos días, Gladys muestra los demás
+  valores como no recientes.
 - Solo local: el coche debe estar al alcance de su Wi-Fi. En carretera, el
   adaptador está «en reposo o ausente».
 - La batería de 12 V solo se mide mientras el adaptador está activo: una

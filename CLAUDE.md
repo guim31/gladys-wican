@@ -101,6 +101,13 @@ test/                             node --test, against the SDK's fake Gladys (in
   `{"error":"No data available"}` without AutoPID; with AutoPID polling
   disabled the firmware queries the car first and busy-waits: keep a timeout)
   and `/load_car_config` (`{name: {class, unit}}`, HTTP 500 without AutoPID).
+- **`/autopid_data` of firmware 4.x only fills the first parameter of each
+  PID** (`autopid_values` has one slot per PID, filled by position in
+  `autopid_update_values`): with a vehicle profile most parameters never come
+  out, while `/load_car_config` lists them all. A parameter becomes a feature
+  only once it has a value; the fake WiCAN reproduces the bug (`allValues`
+  plays a fixed firmware). MQTT (`autopid_data_publish`) has every value:
+  the way to go if the bug stays.
 - **`/check_status` returns the Wi-Fi password, the MQTT and battery-alert
   passwords in clear**: never log a body, `parse.js` keeps a whitelist, a
   test checks the logs and `/data`.

@@ -60,7 +60,7 @@ export function registerHandlers(gladys, options = {}) {
 
   gladys.onScanRequest(
     whenReady(async () => {
-      await hub.cycle();
+      await hub.cycle({ manual: true });
       await hub.publishDevices();
     }),
   );

@@ -122,6 +122,7 @@ const BINARY = { category: CAT.INPUT, type: TYPE.SENSOR.BINARY, min: 0, max: 1, 
 /** Upper case, letters and digits only: `Vehicle Speed` -> `VEHICLESPEED`. */
 const compact = (name) => name.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+// SOC, SOC_D, LV_SOC... (a state of health in % is not a charge level).
 const isStateOfCharge = (name) => /SOC/i.test(name) && !/SOH/i.test(name);
 
 /**
@@ -175,7 +176,7 @@ export function specOf(name, { cls = '', unit = '', binary = false } = {}) {
   const upper = compact(name);
 
   // State of charge of a battery (HV or 12 V).
-  if (canonical === '%' && (cls === 'battery' || isStateOfCharge(name))) {
+  if (canonical === '%' && isStateOfCharge(name)) {
     return {
       ...spec,
       category: CAT.ELECTRICAL_VEHICLE_BATTERY,

@@ -5,6 +5,13 @@
 // Kia EV6 profile of vehicle_profiles.json), `NONE` without a car profile,
 // {"error":"No data available"} without AutoPID, 404 elsewhere.
 //
+// /autopid_data reproduces the firmware 4.x (main/autopid.c, autopid_init and
+// autopid_update_values): it keeps one slot per PID, named after the first
+// parameter of the PID, and fills the slots by position: past a PID with
+// several parameters, the names no longer match and the values stay empty.
+// With the Kia EV6 profile (7 PIDs, 66 parameters) only SPEED comes out.
+// `allValues: true` plays a firmware that fills every parameter.
+//
 // Asleep, its Wi-Fi is down: a fetch fails as on a real network (no route to
 // the host), and the HTTP server, when it serves, drops the connection.
 //
@@ -24,6 +31,7 @@ export const PROFILES = {
     status: fixture('ev6-status'),
     carConfig: fixture('ev6-car-config'),
     values: fixture('ev6-autopid-data'),
+    pids: fixture('ev6-pids'),
   }),
   std: () => ({
     status: fixture('std-status'),
@@ -33,9 +41,13 @@ export const PROFILES = {
 };
 
 export class FakeWican {
-  /** @param {'ev6' | 'std'} profile */
-  constructor(profile = 'ev6') {
+  /**
+   * @param {'ev6' | 'std'} profile
+   * @param {{ allValues?: boolean }} [options]
+   */
+  constructor(profile = 'ev6', { allValues = false } = {}) {
     Object.assign(this, PROFILES[profile]());
+    this.allValues = allValues;
     this.asleep = false;
     this.requests = [];
   }
@@ -46,6 +58,25 @@ export class FakeWican {
 
   setVoltage(volts) {
     this.status.batt_voltage = `${volts.toFixed(1)}V`;
+  }
+
+  /** What /autopid_data returns: the slots of autopid_values that match. */
+  autopidData() {
+    if (this.allValues || !this.pids) return this.values;
+    const slots = this.pids.map((parameters) => parameters[0]);
+    const data = {};
+    let index = 0;
+    for (const parameters of this.pids) {
+      for (const name of parameters) {
+        if (slots[index] === name && name in this.values) data[name] = this.values[name];
+        index += 1;
+      }
+    }
+    // Values added by a test outside the profile: a PID of one parameter.
+    for (const [name, value] of Object.entries(this.values)) {
+      if (!this.pids.some((parameters) => parameters.includes(name))) data[name] = value;
+    }
+    return data;
   }
 
   /** The answer of the firmware to a GET, or null when asleep. */
@@ -64,7 +95,7 @@ export class FakeWican {
         if (this.status.protocol !== 'auto_pid' || !this.values) {
           return json({ error: 'No data available' });
         }
-        return json(this.values);
+        return json(this.autopidData());
       case '/load_car_config':
         // autopid_get_config(): 500 when AutoPID is not running.
         if (this.status.protocol !== 'auto_pid') {
@@ -126,8 +157,8 @@ if (
   import.meta.url === pathToFileURL(process.argv[1] ?? '').href &&
   process.argv[2] === '--serve'
 ) {
-  const [profile = 'ev6', port = '8080'] = process.argv.slice(3);
-  const fake = new FakeWican(profile);
+  const [profile = 'ev6', port = '8080', mode] = process.argv.slice(3);
+  const fake = new FakeWican(profile, { allValues: mode === 'all' });
   // SIGUSR1 puts it to sleep, SIGUSR2 wakes it up.
   process.on('SIGUSR1', () => {
     fake.asleep = true;

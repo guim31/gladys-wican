@@ -18,7 +18,7 @@
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { buildDevice, buildStates, defaultName, deviceIds, featureKeyOf } from './devices.js';
 import { ProblemLog } from './problems.js';
-import { ACTION_ERRORS, CONNECTION_TEXT, pick, TEST_LINES, formatVoltage } from './texts.js';
+import { ACTION_ERRORS, CONNECTION_TEXT, fill, formatVoltage, pick, TEST_LINES } from './texts.js';
 import { WicanClient, WicanError } from './wican/client.js';
 import { parseCarConfig, parseStatus, parseValues } from './wican/parse.js';
 import { CELL_PATTERN, MAX_PARAMETERS, parameterKey } from './wican/params.js';
@@ -35,6 +35,10 @@ export const ASLEEP_AFTER_FAILURES = 2;
 // pulls the voltage down for a second), and the rise that rearms it.
 export const LOW_READINGS = 2;
 export const LOW_HYSTERESIS_V = 0.3;
+// The parameter list is read again for a new parameter at most this often.
+export const CONFIG_RETRY_MS = 10 * 60 * 1000;
+// stop() waits that long at most for a cycle in progress.
+export const STOP_WAIT_MS = 4000;
 
 /** An error whose message is the multi-language object Gladys shows in red. */
 export class ActionFailure extends Error {
@@ -106,6 +110,8 @@ export class WicanHub {
   /** Gladys came back: send again what it may have lost. */
   async resync(config) {
     this.gladys.forgetPublishedStates?.();
+    // Gladys may have lost the status of the Configuration screen too.
+    this.lastStatus = undefined;
     await this.#apply(config);
   }
 
@@ -133,24 +139,43 @@ export class WicanHub {
       this.cycle().catch((err) => logger.error('Polling cycle failed', err));
     }, this.config.pollIntervalMs);
     this.timer.unref?.();
-    setTimeout(() => {
+    clearTimeout(this.firstTimer);
+    this.firstTimer = setTimeout(() => {
       this.cycle().catch((err) => logger.error('Polling cycle failed', err));
-    }, 0).unref?.();
+    }, 0);
+    this.firstTimer.unref?.();
   }
 
   async stop() {
+    this.stopped = true;
     clearInterval(this.timer);
+    clearTimeout(this.firstTimer);
     this.timer = null;
-    await this.running?.catch(() => {});
+    // A cycle may wait for a sleeping adapter (timeouts): not longer than the
+    // grace delay of Docker; the state is saved again below.
+    let timeout;
+    await Promise.race([
+      this.running?.catch(() => {}),
+      new Promise((resolve) => {
+        timeout = setTimeout(resolve, STOP_WAIT_MS);
+      }),
+    ]);
+    clearTimeout(timeout);
+    this.#save();
     await this.store.flush();
   }
 
   // --- polling ---------------------------------------------------------------------
 
-  /** One polling cycle of every address; a cycle already running is joined. */
-  cycle() {
+  /**
+   * One polling cycle of every address; a cycle already running is joined.
+   * @param {{ manual?: boolean }} [options] manual (scan, test action): a
+   *   missed answer does not count towards "asleep", only the timer's do.
+   */
+  cycle({ manual = false } = {}) {
+    if (this.stopped) return Promise.resolve([]);
     if (!this.running) {
-      this.running = this.#cycle().finally(() => {
+      this.running = this.#cycle(manual).finally(() => {
         this.running = null;
       });
     }
@@ -164,11 +189,11 @@ export class WicanHub {
     }
   }
 
-  async #cycle() {
+  async #cycle(manual) {
     if (!this.config) return [];
     this.lastCycle = this.now();
     const results = await Promise.all(
-      this.config.addresses.map((address) => this.#pollAddress(address)),
+      this.config.addresses.map((address) => this.#pollAddress(address, manual)),
     );
     if (results.some((result) => result.structureChanged)) {
       await this.publishDevices();
@@ -186,7 +211,7 @@ export class WicanHub {
    * @returns {Promise<{ address: string, outcome: 'awake' | 'asleep' | 'invalid',
    *   adapter?: object, structureChanged?: boolean, transition?: boolean }>}
    */
-  async #pollAddress(address) {
+  async #pollAddress(address, manual) {
     const slot = this.addresses.get(address);
     if (!slot) return { address, outcome: 'asleep' };
     const client = this.makeClient(address);
@@ -195,16 +220,7 @@ export class WicanHub {
       status = parseStatus(await client.status());
     } catch (err) {
       if (!(err instanceof WicanError)) throw err;
-      if (err.kind === 'unreachable') {
-        return this.#unreachable(address, slot, err);
-      }
-      slot.failures = 0;
-      slot.invalid = err.code;
-      this.problems.fail(
-        `invalid:${address}`,
-        `${address} answers but not as a WiCAN (${err.code}): check the address`,
-      );
-      return { address, outcome: 'invalid' };
+      return this.#missed(address, slot, err, manual);
     }
     slot.failures = 0;
     slot.invalid = null;
@@ -269,7 +285,15 @@ export class WicanHub {
     return { address, outcome: 'awake', adapter, structureChanged, transition };
   }
 
-  /** Reads the AutoPID values (and, when it wakes, the parameter list). */
+  /**
+   * Reads the AutoPID values, and the class and unit of the parameters when
+   * the adapter wakes up or shows a parameter the list did not give yet.
+   *
+   * Only a parameter seen in /autopid_data becomes a feature: the firmware
+   * lists every parameter in /load_car_config, but its /autopid_data only
+   * fills the first parameter of each PID (main/autopid.c, 4.x), and a
+   * feature that never gets a value is of no use.
+   */
   async #readAutopid(client, adapter, wokeUp) {
     let values = null;
     try {
@@ -279,10 +303,20 @@ export class WicanHub {
       // Going to sleep between two requests, or AutoPID still starting.
       logger.debug(`WiCAN ${adapter.id}: no AutoPID values (${err.code})`);
     }
-    let config = new Map();
-    if (wokeUp || !adapter.configRead) {
+    adapter.catalog ??= {};
+    const unknownName = [...(values?.keys() ?? [])].some(
+      (name) => !Object.hasOwn(adapter.catalog, name),
+    );
+    const now = this.now();
+    if (
+      wokeUp ||
+      !adapter.configRead ||
+      (unknownName && now - (adapter.configReadAt ?? 0) >= CONFIG_RETRY_MS)
+    ) {
+      adapter.configReadAt = now;
       try {
-        config = parseCarConfig(await client.carConfig());
+        const config = parseCarConfig(await client.carConfig());
+        adapter.catalog = Object.fromEntries(config);
         adapter.configRead = true;
       } catch (err) {
         if (!(err instanceof WicanError)) throw err;
@@ -291,12 +325,15 @@ export class WicanHub {
       }
     }
     // The list gives the class and unit, the values tell a binary parameter
-    // ("on"/"off"): both are needed before a parameter becomes a feature.
+    // ("on"/"off").
     let changed = false;
-    for (const name of new Set([...config.keys(), ...(values?.keys() ?? [])])) {
-      const meta = config.get(name) ?? { cls: '', unit: '' };
-      const binary = typeof values?.get(name) === 'boolean';
-      changed = this.#addParameter(adapter, name, { ...meta, binary }) || changed;
+    for (const [name, value] of values ?? []) {
+      const meta = Object.hasOwn(adapter.catalog, name)
+        ? adapter.catalog[name]
+        : { cls: '', unit: '' };
+      changed =
+        this.#addParameter(adapter, name, { ...meta, binary: typeof value === 'boolean' }) ||
+        changed;
     }
     if (values) {
       adapter.values = Object.fromEntries(values);
@@ -311,7 +348,7 @@ export class WicanHub {
    * @returns {boolean} true when the parameter list changed
    */
   #addParameter(adapter, name, meta) {
-    if (name in adapter.params) {
+    if (Object.hasOwn(adapter.params, name)) {
       const known = adapter.params[name];
       const completes =
         (!known.unit && !known.cls && (meta.unit || meta.cls)) || (meta.binary && !known.binary);
@@ -325,7 +362,15 @@ export class WicanHub {
       }
       return false;
     }
-    if (CELL_PATTERN.test(name) || Object.keys(adapter.params).length >= MAX_PARAMETERS) {
+    if (CELL_PATTERN.test(name)) {
+      return false;
+    }
+    if (Object.keys(adapter.params).length >= MAX_PARAMETERS) {
+      this.problems.fail(
+        `cap:${adapter.id}`,
+        `WiCAN ${adapter.id}: more than ${MAX_PARAMETERS} AutoPID parameters, the others are ignored`,
+        'info',
+      );
       return false;
     }
     const key = parameterKey(name);
@@ -337,14 +382,29 @@ export class WicanHub {
     return true;
   }
 
-  async #unreachable(address, slot, err) {
-    slot.failures += 1;
-    slot.invalid = null;
-    this.problems.recover(`invalid:${address}`);
+  /**
+   * No usable answer: unreachable (asleep, away) or invalid (something else
+   * answers at the address). For a known adapter both lead to "asleep or
+   * away" after two timer cycles: its values are no longer read.
+   */
+  async #missed(address, slot, err, manual) {
+    const invalid = err.kind === 'invalid';
+    if (!manual) slot.failures += 1;
+    slot.invalid = invalid ? err.code : null;
+    if (invalid) {
+      this.problems.fail(
+        `invalid:${address}`,
+        `${address} answers but not as a WiCAN (${err.code}): check the address`,
+      );
+    } else {
+      this.problems.recover(`invalid:${address}`);
+    }
+    const outcome = invalid ? 'invalid' : 'asleep';
     const adapter = slot.id ? this.adapters.get(slot.id) : null;
     if (!adapter) {
+      if (invalid) return { address, outcome };
       // Never reached since the start: a car asleep, or a wrong address.
-      if (slot.failures === 1) {
+      if (slot.failures <= 1) {
         this.problems.fail(
           `unreached:${address}`,
           `No WiCAN answered at ${address} yet (${err.code}): the car may be off`,
@@ -353,11 +413,11 @@ export class WicanHub {
       } else {
         logger.debug(`${address}: still no answer (${err.code})`);
       }
-      return { address, outcome: 'asleep' };
+      return { address, outcome };
     }
     logger.debug(`WiCAN ${adapter.id} at ${address}: no answer (${err.code})`);
     if (adapter.awake === true && slot.failures < ASLEEP_AFTER_FAILURES) {
-      return { address, outcome: 'asleep', adapter };
+      return { address, outcome, adapter };
     }
     if (adapter.awake !== false) {
       const now = this.now();
@@ -373,9 +433,9 @@ export class WicanHub {
         });
       }
       this.#publishTransport(adapter);
-      return { address, outcome: 'asleep', adapter, transition: true };
+      return { address, outcome, adapter, transition: true };
     }
-    return { address, outcome: 'asleep', adapter };
+    return { address, outcome, adapter };
   }
 
   async #checkBattery(adapter) {
@@ -534,25 +594,26 @@ export class WicanHub {
 
   /** "Test the adapters": polls every address now and says what answered. */
   async testAdapters() {
-    if (this.config.addresses.length === 0) {
+    if (!this.config || this.config.addresses.length === 0) {
       throw new ActionFailure(ACTION_ERRORS.no_address);
     }
-    const results = await this.cycle();
+    const results = await this.cycle({ manual: true });
     const lines = Object.fromEntries(LANGS.map((lang) => [lang, []]));
     for (const result of results) {
       for (const lang of LANGS) {
         const texts = pick(TEST_LINES, lang);
         if (result.outcome !== 'awake') {
-          lines[lang].push(texts[result.outcome].replace('%s', result.address));
+          lines[lang].push(fill(texts[result.outcome], { s: result.address }));
           continue;
         }
         const { adapter } = result;
-        let line = texts.awake
-          .replace('%s', result.address)
-          .replace('%m', adapter.hardware ?? 'WiCAN')
-          .replace('%f', adapter.firmware ?? '?')
-          .replace('%v', formatVoltage(adapter.batteryVoltage, lang))
-          .replace('%n', String(Object.keys(adapter.values).length));
+        let line = fill(texts.awake, {
+          s: result.address,
+          m: adapter.hardware ?? 'WiCAN',
+          f: adapter.firmware ?? '?',
+          v: formatVoltage(adapter.batteryVoltage, lang),
+          n: String(Object.keys(adapter.values).length),
+        });
         if (!adapter.autopid) line += texts.noAutopid;
         lines[lang].push(line);
       }

@@ -200,6 +200,13 @@ export const TEST_LINES = {
   },
 };
 
+/** `%s is %v` + { s, v } -> the text; the values are never parsed again. */
+export function fill(template, values) {
+  return template.replace(/%([a-z])/g, (match, key) =>
+    Object.hasOwn(values, key) ? values[key] : match,
+  );
+}
+
 const LOCALES = { en: 'en-GB', fr: 'fr-FR', de: 'de-DE', es: 'es-ES' };
 
 /** `12.6 V` with the decimal separator of the language, `?` when unknown. */
@@ -272,12 +279,13 @@ const SENTENCES = {
  */
 export function vehicleSentence(view, parameter, language, now) {
   const texts = pick(SENTENCES, language);
-  let sentence = texts[view.status]
-    .replace('%s', view.name)
-    .replace('%v', formatVoltage(view.batteryVoltage, language))
-    .replace('%t', view.since === null ? '?' : formatTime(view.since, language, now));
+  let sentence = fill(texts[view.status], {
+    s: view.name,
+    v: formatVoltage(view.batteryVoltage, language),
+    t: view.since === null ? '?' : formatTime(view.since, language, now),
+  });
   if (parameter) {
-    sentence += texts.value.replace('%p', parameter.label).replace('%x', parameter.text);
+    sentence += fill(texts.value, { p: parameter.label, x: parameter.text });
   }
   return `${sentence}.`;
 }

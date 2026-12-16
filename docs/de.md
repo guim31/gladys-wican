@@ -102,7 +102,16 @@ Ja/Nein-Funktionen. Meilen pro Stunde werden in km/h umgerechnet. Eine Einheit
 ohne Entsprechung in Gladys (Ah, kOhm, g/s...) steht im Namen.
 
 Zellspannungen (`HV_C_V_001`...) werden ausgelassen, ihr Minimum, Maximum und
-ihre Abweichung aber behalten. Höchstens 80 Parameter pro Adapter.
+ihre Abweichung aber behalten. Höchstens 80 Parameter pro Adapter, höchstens 5 Adapter.
+
+Ein Parameter wird zur Funktion, sobald der Adapter einen Wert dafür geliefert
+hat: Lass das Auto einige Minuten eingeschaltet, bevor du das Fahrzeug
+hinzufügst, damit alle Parameter da sind. **Grenze der Firmware**: Die
+HTTP-API der WiCAN-Firmware 4.x füllt nur den ersten Parameter jeder PID eines
+Fahrzeugprofils (im Profil Kia EV6, 7 PIDs und 66 Parameter, kommt nur die
+Geschwindigkeit heraus). Standard-PIDs und eigene PIDs mit je einem Parameter
+kommen vollständig; die fehlenden Parameter erscheinen von selbst (Tab
+Erkennung, „Aktualisieren“), sobald die Firmware sie liefert.
 
 ## Aktionen
 
@@ -148,6 +157,11 @@ Beispiel `SOC`), letzte Antwort.
 
 ## Grenzen
 
+- Die obige Grenze der Firmware: Mit einem Fahrzeugprofil oft nur wenige
+  Parameter. Nimm lieber Standard- oder eigene PIDs mit je einem Parameter.
+- Während der Adapter schläft, werden nur „Adapter wach“ und „Steuergerät
+  antwortet“ aktualisiert: Nach zwei Tagen zeigt Gladys die anderen Werte als
+  nicht aktuell.
 - Nur lokal: Das Auto muss in Reichweite deines WLANs sein. Unterwegs ist der
   Adapter „schlafend oder weg“.
 - Die 12-V-Batterie wird nur gemessen, solange der Adapter wach ist: Eine

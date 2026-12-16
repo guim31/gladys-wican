@@ -105,7 +105,16 @@ g/s...) est écrite dans le nom.
 
 Les tensions cellule par cellule (`HV_C_V_001`...) sont écartées : leur
 minimum, leur maximum et leur écart sont gardés. 80 paramètres au plus par
-adaptateur.
+adaptateur, 5 adaptateurs au plus.
+
+Un paramètre devient une fonctionnalité dès que l'adaptateur en a donné une
+valeur : laissez la voiture allumée quelques minutes avant d'ajouter le
+véhicule, pour que tous les paramètres soient là. **Limite du firmware** :
+l'API HTTP du firmware WiCAN 4.x ne remplit que le premier paramètre de chaque
+PID d'un profil de véhicule (dans le profil Kia EV6, 7 PID et 66 paramètres,
+seule la vitesse sort). Les PID standard et les PID personnalisés à un seul
+paramètre sortent en entier ; les paramètres manquants apparaissent d'eux-mêmes
+(onglet Découverte, « Mettre à jour ») quand le firmware les donne.
 
 ## Actions
 
@@ -150,6 +159,12 @@ calculateur joignable, dernière valeur du paramètre AutoPID nommé (par exempl
 
 ## Limites
 
+- La limite du firmware ci-dessus : avec un profil de véhicule, souvent
+  quelques paramètres seulement. Préférez des PID standard ou personnalisés à
+  un paramètre chacun.
+- Pendant la veille, seuls « Adaptateur éveillé » et « Calculateur joignable »
+  sont mis à jour : au bout de deux jours, Gladys montre les autres valeurs
+  comme pas récentes.
 - Local uniquement : la voiture doit être à portée de votre Wi-Fi. Sur la
   route, l'adaptateur est « en veille ou absent ».
 - La batterie 12 V n'est mesurée que pendant l'éveil de l'adaptateur : une

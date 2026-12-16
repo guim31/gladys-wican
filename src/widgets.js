@@ -14,7 +14,7 @@ import { defaultName, deviceIds, featureKeyOf, parameterFeatures } from './devic
 import { WIDGET_KEY } from './hub.js';
 import { findParameter, statusOf } from './scenes.js';
 import { stateOf } from './wican/params.js';
-import { formatNumber, formatTime, NAMES, pick, STATUS_LABELS } from './texts.js';
+import { fill, formatNumber, formatTime, NAMES, pick, STATUS_LABELS } from './texts.js';
 
 export { WIDGET_KEY };
 
@@ -102,7 +102,7 @@ function chosenParameters(adapter, setting) {
     for (const name of typed) add(findParameter(adapter, name));
   } else {
     for (const name of DEFAULT_PARAMETERS) {
-      if (name in (adapter.params ?? {})) add(findParameter(adapter, name));
+      if (Object.hasOwn(adapter.params ?? {}, name)) add(findParameter(adapter, name));
     }
   }
   return found.slice(0, MAX_VALUES);
@@ -167,7 +167,7 @@ export function buildContent(hub, { settings = {}, language = 'en' } = {}) {
     const now = hub.now();
     const since =
       adapter.since && status !== 'unknown'
-        ? ` ${pick(TEXT.since, lang).replace('%t', formatTime(adapter.since, lang, now))}`
+        ? ` ${fill(pick(TEXT.since, lang), { t: formatTime(adapter.since, lang, now) })}`
         : '';
     const items = [
       {

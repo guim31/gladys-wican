@@ -51,10 +51,16 @@ In Gladys, **Integrations → Install from GitHub**, address
 
 ## Limits
 
+- The HTTP API of the WiCAN firmware 4.x only fills the first parameter of
+  each PID of a vehicle profile (`autopid_init`/`autopid_update_values` in
+  `main/autopid.c`): with the Kia EV6 profile, only the speed comes out.
+  Standard and one-parameter custom PIDs come out in full. Only parameters
+  that received a value become features, so none stays empty.
 - Local only: the car must be within reach of the Wi-Fi. A sleeping adapter
   and a car on the road look the same.
 - Read-only: nothing is sent to the car, no setting of the adapter is changed.
-- Per-cell voltages are left out; 80 AutoPID parameters at most per adapter.
+- Per-cell voltages are left out; 80 AutoPID parameters at most per adapter,
+  5 adapters at most.
 - The `.local` name of the adapter does not resolve in the sandbox of Gladys:
   use its IP address.
 

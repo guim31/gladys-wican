@@ -27,7 +27,7 @@ export async function createWorld({
   config = {},
   devices = [],
   dataDir,
-  fakes = { [EV6]: new FakeWican('ev6') },
+  fakes = { [EV6]: new FakeWican('ev6', { allValues: true }) },
 } = {}) {
   const clock = { now: T0 };
   const fake = createFakeGladys({

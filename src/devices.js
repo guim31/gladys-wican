@@ -139,7 +139,7 @@ export function buildStates(gladys, adapter, keys) {
     add('battery_voltage', Math.round(adapter.batteryVoltage * 100) / 100);
   }
   for (const { name, key, spec } of parameterFeatures(adapter, 'en')) {
-    if (adapter.values && name in adapter.values) {
+    if (adapter.values && Object.hasOwn(adapter.values, name)) {
       add(key, stateOf(spec, adapter.values[name]));
     }
   }

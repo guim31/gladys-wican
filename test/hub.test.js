@@ -192,7 +192,7 @@ test('a restart while the car sleeps keeps the vehicle and its parameters', asyn
   const devices = first.fake.devices;
   await first.app.stop();
 
-  const fake = new FakeWican('ev6');
+  const fake = new FakeWican('ev6', { allValues: true });
   fake.asleep = true;
   const world = await createWorld({ dataDir: first.directory, devices, fakes: { [EV6]: fake } });
   t.after(() => world.app.stop());
@@ -231,7 +231,7 @@ test('new parameters: proposed as an update, the existing features never change'
   assert.equal(world.state('pid-new_one'), undefined, 'not in Gladys until updated');
 });
 
-test('a binary parameter not yet read is completed before the vehicle is added', async (t) => {
+test('a parameter becomes a feature once it has a value, binary from its on/off', async (t) => {
   const world = await createWorld();
   t.after(() => world.app.stop());
   const fake = world.fakes[EV6];
@@ -239,10 +239,69 @@ test('a binary parameter not yet read is completed before the vehicle is added',
   await world.cycle();
   const feature = () =>
     world.fake.discoveredDevices[0].features.find((f) => f.external_id.endsWith(':pid-ignition'));
-  assert.equal(feature().category, 'unknown');
+  assert.equal(feature(), undefined, 'listed by the adapter, but no value yet');
   fake.values.IGNITION = 'on';
   await world.cycle();
   assert.equal(`${feature().category}/${feature().type}`, 'input/binary');
+});
+
+test('firmware 4.x: only the parameters /autopid_data fills become features', async (t) => {
+  const world = await createWorld({ fakes: { [EV6]: new FakeWican('ev6') } });
+  t.after(() => world.app.stop());
+  await world.cycle();
+  const names = world.fake.discoveredDevices[0].features.map((f) => f.external_id.split(':').pop());
+  assert.deepEqual(names, ['battery_voltage', 'awake', 'ecu_online', 'pid-speed']);
+});
+
+test('a new parameter while awake gets its unit from the list read again', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  const fake = world.fakes[EV6];
+  await world.cycle();
+  fake.carConfig.NEW_TEMP = { class: 'temperature', unit: '°C' };
+  fake.values.NEW_TEMP = 21;
+  await world.cycle(11 * 60_000);
+  const feature = world.fake.discoveredDevices[0].features.find((f) =>
+    f.external_id.endsWith(':pid-new_temp'),
+  );
+  assert.equal(`${feature.category}/${feature.unit}`, 'temperature-sensor/celsius');
+});
+
+test('scan and test action do not count towards "asleep", nor make it sooner', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  await world.cycle();
+  await world.addAll();
+  world.fakes[EV6].asleep = true;
+  await world.cycle();
+  await world.fake.action('test_adapters', {});
+  await world.fake.scanRequest();
+  assert.equal(world.events('vehicle_asleep').length, 0);
+  await world.cycle();
+  assert.equal(world.events('vehicle_asleep').length, 1);
+});
+
+test('another device answering at the address of a known adapter: asleep', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  await world.cycle();
+  await world.addAll();
+  world.fakes[EV6].status = { hello: 'router' };
+  await world.cycle();
+  await world.cycle();
+  assert.equal(world.state('awake'), 0);
+  assert.equal(world.events('vehicle_asleep').length, 1);
+  assert.equal(world.fake.connectionStatus.connected, false);
+});
+
+test('a reconnection of Gladys sends the connection status again', async (t) => {
+  const world = await createWorld({ config: { address: '' } });
+  t.after(() => world.app.stop());
+  const count = () => world.fake.connectionStatuses.length;
+  const before = count();
+  await world.gladys.disconnect();
+  await world.gladys.connect();
+  assert.equal(count(), before + 1);
 });
 
 test('a WiCAN without AutoPID: its battery and sleep only', async (t) => {
@@ -268,7 +327,7 @@ test('the configuration status: no address, an invalid one, not a WiCAN', async 
   t.after(() => typo.app.stop());
   assert.match(typo.fake.connectionStatus.message.en, /not valid/);
 
-  const router = new FakeWican('ev6');
+  const router = new FakeWican('ev6', { allValues: true });
   router.status = { model: 'some router' };
   const world = await createWorld({ fakes: { [EV6]: router } });
   t.after(() => world.app.stop());
@@ -276,7 +335,7 @@ test('the configuration status: no address, an invalid one, not a WiCAN', async 
   await world.cycle();
   assert.equal(world.fake.connectionStatus.connected, false);
   assert.match(world.fake.connectionStatus.message.en, /not a WiCAN/);
-  router.status = new FakeWican('ev6').status;
+  router.status = new FakeWican('ev6', { allValues: true }).status;
   await world.cycle();
   assert.equal(world.fake.connectionStatus.connected, true);
 });
@@ -284,7 +343,7 @@ test('the configuration status: no address, an invalid one, not a WiCAN', async 
 test('"Test the adapters": red when none answers, green with what answered', async (t) => {
   const world = await createWorld({
     config: { address: '192.0.2.21, 192.0.2.22' },
-    fakes: { [EV6]: new FakeWican('ev6') },
+    fakes: { [EV6]: new FakeWican('ev6', { allValues: true }) },
   });
   t.after(() => world.app.stop());
   let ack = await world.fake.action('test_adapters', {});
@@ -365,7 +424,7 @@ test('the container polls by itself, with no call of onPoll (should_poll false)'
   const { WicanClient } = await import('../src/wican/client.js');
   const { mkdtempSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
-  const fake = new FakeWican('ev6');
+  const fake = new FakeWican('ev6', { allValues: true });
   const gladys = createFakeGladys({ config: { address: '192.0.2.21', poll_interval: 20 } });
   const app = registerHandlers(gladys, {
     store: new Store(mkdtempSync(join(tmpdir(), 'gladys-wican-'))),
